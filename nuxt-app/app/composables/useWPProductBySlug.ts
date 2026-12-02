@@ -32,8 +32,13 @@ export const useWPProductBySlug = async (slug: string) => {
   }
 
   try {
+    // Le cache LiteSpeed de WordPress indexe les réponses REST sur la query string exacte :
+    // sans paramètre variable, une fiche peut afficher indéfiniment une version périmée
+    // (ex. champ ACF seo_description rempli mais jamais servi). `_cb` change chaque minute :
+    // une modification WordPress apparaît en 1 minute max, et le cache absorbe le trafic entre-temps.
+    const cacheBucket = Math.floor(Date.now() / 60_000)
     const response = await fetch(
-      `https://api.logic-design-solutions.com/wp-json/wp/v2/product?slug=${encodeURIComponent(slug)}&_embed`
+      `https://api.logic-design-solutions.com/wp-json/wp/v2/product?slug=${encodeURIComponent(slug)}&_embed&_cb=${cacheBucket}`
     )
 
     if (!response.ok) {
