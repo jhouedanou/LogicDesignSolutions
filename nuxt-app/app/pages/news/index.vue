@@ -170,7 +170,7 @@ watch(() => route.query.page, async (newPage) => {
 })
 
 useHead({
-  title: 'News - Logic Design Solutions',
+  title: 'News',
   meta: [
     { name: 'description', content: 'Logic Design Solutions - Latest News & Updates' }
   ]

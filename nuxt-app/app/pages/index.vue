@@ -107,6 +107,7 @@
           <div class="row">
             <div class="col-xl-6">
               <div class="about-two__content">
+                <h1 class="home-h1">FPGA Design Services &amp; IP Cores: NVMe, SATA, ARINC 429 and 10G Ethernet</h1>
                 <ClientOnly>
                   <div class="section-title text-left">
                     <div class="section-title__tagline-box">
@@ -532,15 +533,51 @@ onMounted(async () => {
   }
 })
 
+const HOME_TITLE = 'Logic Design Solutions - FPGA Design Services & IP Solutions'
+const HOME_DESCRIPTION = 'Logic Design Solutions - FPGA Design Services, NVMe IP, SATA IP, ARINC 429 IP'
+const HOME_URL = absoluteUrl('/')
+
+useSeoMeta({
+  ogType: 'website',
+  ogTitle: HOME_TITLE,
+  ogDescription: HOME_DESCRIPTION,
+  ogImage: LOGO_URL,
+  ogUrl: HOME_URL,
+  ogSiteName: SITE_NAME,
+  twitterCard: 'summary_large_image',
+  twitterTitle: HOME_TITLE,
+  twitterDescription: HOME_DESCRIPTION,
+  twitterImage: LOGO_URL
+})
+
 useHead({
-  title: 'Logic Design Solutions - FPGA Design Services & IP Solutions',
+  script: [
+    jsonLdScript({
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      name: SITE_NAME,
+      url: HOME_URL,
+      logo: LOGO_URL,
+      telephone: SITE_PHONE,
+      contactPoint: {
+        '@type': 'ContactPoint',
+        telephone: SITE_PHONE,
+        contactType: 'sales'
+      }
+    }, 'organization-jsonld')
+  ]
+})
+
+useHead({
+  title: HOME_TITLE,
   meta: [
     {
       name: 'description',
-      content: 'Logic Design Solutions - FPGA Design Services, NVMe IP, SATA IP, ARINC 429 IP'
+      content: HOME_DESCRIPTION
     }
   ],
   link: [
+    { rel: 'canonical', href: HOME_URL },
     { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
     { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossorigin: '' },
     {

@@ -325,3 +325,30 @@ a {
     display: block;
   }
 }
+
+// SEO : le titre du bandeau des fiches produit / catégories est désormais un <h1>
+// (les styles du thème ne ciblent que `.page-header__inner h2`) — même rendu visuel.
+.page-header__inner h1 {
+  font-size: 60px;
+  line-height: 1.2em;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--smartbiz-white);
+  margin-top: 20px;
+}
+
+@media only screen and (max-width: 767px) {
+  .page-header__inner h1 {
+    font-size: 30px;
+  }
+}
+
+// H1 descriptif de l'accueil (rendu serveur, au-dessus du bloc « About » chargé côté client)
+.home-h1 {
+  font-size: 22px;
+  line-height: 1.35em;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--smartbiz-black, #1f1f25);
+  margin: 0 0 25px;
+}

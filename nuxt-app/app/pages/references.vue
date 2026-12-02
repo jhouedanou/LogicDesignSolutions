@@ -241,7 +241,7 @@ onMounted(async () => {
 })
 
 useHead({
-  title: 'References - Logic Design Solutions',
+  title: 'References',
   meta: [
     { name: 'description', content: 'Logic Design Solutions - Our References & History' }
   ]

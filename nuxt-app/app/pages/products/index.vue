@@ -6,7 +6,7 @@
       <div class="container">
         <div class="page-header__inner">
           <Breadcrumb />
-          <h2 class="page-header__title">Our Products</h2>
+          <h1 class="page-header__title">{{ pageHeading }}</h1>
         </div>
       </div>
     </section>
@@ -195,17 +195,8 @@ type WordPressProductCategory = {
   id: number
   name: string
   count: number
+  description?: string
 }
-
-useHead({
-  title: 'Products - Logic Design Solutions',
-  meta: [
-    {
-      name: 'description',
-      content: 'Logic Design Solutions - FPGA IP Cores: NVMe, SATA, ARINC 429, Ethernet'
-    }
-  ]
-})
 
 // Get current page and category from query params
 const route = useRoute()
@@ -217,6 +208,51 @@ const perPage = 9 // 3 colonnes x 3 lignes
 // Fetch categories first
 const { data: categoriesData } = await useWPProductCategories()
 const categories = ref<WordPressProductCategory[]>(categoriesData.value || [])
+
+// --- SEO (rendu côté serveur : catégorie lue dans la query + catégories chargées par `await`) ---
+const activeCategory = computed(() =>
+  selectedCategory.value ? categories.value.find(c => c.id === selectedCategory.value) || null : null
+)
+const activeCategoryName = computed(() => (activeCategory.value ? htmlToText(activeCategory.value.name) : ''))
+
+// H1 unique : nom de la catégorie sur une vue catégorie, sinon titre du catalogue
+const pageHeading = computed(() => activeCategoryName.value || 'Our Products')
+
+const seoTitle = computed(() => activeCategoryName.value || 'FPGA IP Cores & Products')
+
+const seoDescription = computed(() => {
+  if (activeCategory.value) {
+    return buildDescription(activeCategory.value.description) ||
+      buildDescription(`${activeCategoryName.value} FPGA IP cores by Logic Design Solutions: proven, tested and optimized IP for AMD (Xilinx), Altera and Microchip FPGA designs.`)
+  }
+  return 'FPGA IP cores by Logic Design Solutions: NVMe Host, NVMe SAN, SATA Host and Device, ARINC 429, 10G Ethernet MAC, file system and I2C/SPI/UART IP.'
+})
+
+const canonicalUrl = computed(() => {
+  const params = new URLSearchParams()
+  if (activeCategory.value) params.set('cat', String(activeCategory.value.id))
+  if (currentPage.value > 1) params.set('page', String(currentPage.value))
+  const qs = params.toString()
+  return absoluteUrl(`/products${qs ? `?${qs}` : ''}`)
+})
+
+const fullTitle = computed(() => `${seoTitle.value} | ${SITE_NAME}`)
+
+useSeoMeta({
+  title: () => seoTitle.value,
+  description: () => seoDescription.value,
+  ogType: 'website',
+  ogTitle: () => fullTitle.value,
+  ogDescription: () => seoDescription.value,
+  ogImage: LOGO_URL,
+  ogUrl: () => canonicalUrl.value,
+  ogSiteName: SITE_NAME,
+  twitterCard: 'summary_large_image'
+})
+
+useHead({
+  link: [{ rel: 'canonical', href: () => canonicalUrl.value }]
+})
 
 // Reactive state
 const allProducts = ref<WordPressProduct[]>([])

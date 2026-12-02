@@ -7,6 +7,7 @@ interface WordPressProduct {
   content: { rendered: string }
   excerpt?: { rendered: string }
   product_cat?: number[]
+  acf?: { seo_description?: string } | unknown[]
   _embedded?: {
     'wp:featuredmedia'?: Array<{ source_url: string }>
     'wp:term'?: Array<Array<{

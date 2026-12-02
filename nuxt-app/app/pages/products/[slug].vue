@@ -10,7 +10,7 @@
             { label: 'Products', to: '/products' },
             { label: productTitle }
           ]" />
-          <h2 class="page-header__title">{{ productTitle }}</h2>
+          <h1 class="page-header__title">{{ productTitle }}</h1>
         </div>
       </div>
     </section>
@@ -206,6 +206,8 @@ interface WordPressProduct {
   content: { rendered: string }
   excerpt?: { rendered: string }
   product_cat?: number[]
+  // ACF renvoie [] quand aucun champ n'est renseigné
+  acf?: { seo_description?: string } | unknown[]
   _embedded?: {
     'wp:featuredmedia'?: Array<{ source_url: string }>
     'wp:term'?: Array<Array<{
@@ -370,37 +372,54 @@ const copyLink = async () => {
   }
 }
 
-// Computed for Open Graph
-const ogTitle = computed(() => {
-  return product.value ? `${stripHtml(product.value.title.rendered)} - Logic Design Solutions` : 'Product Details'
+// --- SEO (rendu côté serveur : les données sont chargées par `await` dans le setup) ---
+
+// Champ dédié ACF « seo_description » s'il est rempli, sinon début de la description produit
+const seoDescription = computed(() => {
+  const p = product.value
+  if (!p) return 'FPGA IP cores and design solutions by Logic Design Solutions.'
+  const acf = p.acf && !Array.isArray(p.acf) ? p.acf : null
+  const custom = typeof acf?.seo_description === 'string' ? htmlToText(acf.seo_description) : ''
+  return custom || buildDescription(p.content?.rendered) || buildDescription(p.title.rendered)
 })
 
-const ogDescription = computed(() => {
-  return product.value ? stripHtml(product.value.excerpt?.rendered || '').substring(0, 160) : 'FPGA IP Core and Design Solutions'
+const canonicalUrl = computed(() => absoluteUrl(`/products/${product.value?.slug || slug}`))
+
+const seoImage = computed(() => {
+  const src = product.value?._embedded?.['wp:featuredmedia']?.[0]?.source_url
+  return src && /^https?:\/\//.test(src) ? src : LOGO_URL
 })
 
-const ogImage = computed(() => {
-  return productImage.value || 'https://api.logic-design-solutions.com/wp-content/uploads/2025/12/logo22.png'
-})
+const fullTitle = computed(() => `${productTitle.value} | ${SITE_NAME}`)
 
-const ogUrl = computed(() => {
-  return `https://logic-design-solutions.com/products/${slug}`
-})
-
-// SEO Meta tags
 useSeoMeta({
-  title: () => ogTitle.value,
-  description: () => ogDescription.value,
+  title: () => productTitle.value,
+  description: () => seoDescription.value,
   ogType: 'product',
-  ogTitle: () => ogTitle.value,
-  ogDescription: () => ogDescription.value,
-  ogImage: () => ogImage.value,
-  ogUrl: () => ogUrl.value,
-  ogSiteName: 'Logic Design Solutions',
+  ogTitle: () => fullTitle.value,
+  ogDescription: () => seoDescription.value,
+  ogImage: () => seoImage.value,
+  ogUrl: () => canonicalUrl.value,
+  ogSiteName: SITE_NAME,
   twitterCard: 'summary_large_image',
-  twitterTitle: () => ogTitle.value,
-  twitterDescription: () => ogDescription.value,
-  twitterImage: () => ogImage.value,
+  twitterTitle: () => fullTitle.value,
+  twitterDescription: () => seoDescription.value,
+  twitterImage: () => seoImage.value,
+})
+
+useHead({
+  link: [{ rel: 'canonical', href: () => canonicalUrl.value }],
+  script: () => product.value
+    ? [jsonLdScript({
+        '@context': 'https://schema.org',
+        '@type': 'Product',
+        name: productTitle.value,
+        description: seoDescription.value,
+        image: seoImage.value,
+        url: canonicalUrl.value,
+        brand: { '@type': 'Brand', name: SITE_NAME }
+      }, 'product-jsonld')]
+    : []
 })
 </script>
 

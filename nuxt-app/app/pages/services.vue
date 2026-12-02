@@ -64,7 +64,7 @@ onMounted(async () => {
 })
 
 useHead({
-  title: 'Services - Logic Design Solutions',
+  title: 'Services',
   meta: [
     { name: 'description', content: 'Logic Design Solutions - FPGA Design Services & IP Solutions' }
   ]

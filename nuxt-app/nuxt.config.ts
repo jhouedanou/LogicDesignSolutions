@@ -20,6 +20,7 @@ export default defineNuxtConfig({
     baseURL: '/',
     
     head: {
+      htmlAttrs: { lang: 'en' },
       charset: 'utf-8',
       viewport: 'width=device-width, initial-scale=1',
       title: 'Logic Design Solutions',
@@ -65,6 +66,13 @@ export default defineNuxtConfig({
   // Nitro Configuration (Server) — preset auto-détecté (Vercel en prod, node-server via NITRO_PRESET si besoin)
   nitro: {
     compressPublicAssets: true
+  },
+
+  // Redirections permanentes (SSR, 301)
+  // /product-category était une maquette statique (contenu codé en dur, liens vers /product-detail) :
+  // la vraie vue catégorie est /products?cat=ID.
+  routeRules: {
+    '/product-category': { redirect: { to: '/products', statusCode: 301 } }
   },
 
   // Modules

@@ -22,6 +22,28 @@ async function wpFetch(path: string) {
   })
 }
 
+/**
+ * Récupère toutes les pages d'une collection REST (x-wp-totalpages) : per_page est plafonné
+ * à 100 par WordPress, et produits / articles approchent déjà cette limite.
+ */
+async function wpFetchAll<T = any>(path: string): Promise<T[]> {
+  const items: T[] = []
+  let page = 1
+  let totalPages = 1
+  do {
+    const separator = path.includes('?') ? '&' : '?'
+    const response = await wpFetch(`${path}${separator}page=${page}`)
+    if (!response.ok) {
+      if (page === 1) throw new Error(`WP ${path} -> ${response.status}`)
+      break
+    }
+    items.push(...(await response.json()))
+    totalPages = parseInt(response.headers.get('x-wp-totalpages') || '1', 10) || 1
+    page++
+  } while (page <= totalPages)
+  return items
+}
+
 export default defineSitemapEventHandler(async () => {
   const urls: SitemapUrl[] = []
   
@@ -56,17 +78,14 @@ export default defineSitemapEventHandler(async () => {
   // Fetch blog posts (catégorie Blog) from WordPress
   if (blogCategoryId) {
     try {
-      const blogResponse = await wpFetch(`/posts?per_page=100&categories=${blogCategoryId}&_fields=slug,modified`)
-      if (blogResponse.ok) {
-        const posts = await blogResponse.json()
-        for (const post of posts) {
-          urls.push({
-            loc: `/blog/${post.slug}`,
-            lastmod: post.modified,
-            priority: 0.8,
-            changefreq: 'weekly'
-          })
-        }
+      const posts = await wpFetchAll(`/posts?per_page=100&categories=${blogCategoryId}&_fields=slug,modified`)
+      for (const post of posts) {
+        urls.push({
+          loc: `/blog/${post.slug}`,
+          lastmod: post.modified,
+          priority: 0.8,
+          changefreq: 'weekly'
+        })
       }
     } catch (error) {
       console.error('Error fetching blog posts for sitemap:', error)
@@ -76,17 +95,14 @@ export default defineSitemapEventHandler(async () => {
   // Fetch news posts from WordPress (hors catégorie Blog pour éviter les doublons)
   try {
     const excludeFilter = blogCategoryId ? `&categories_exclude=${blogCategoryId}` : ''
-    const newsResponse = await wpFetch(`/posts?per_page=100${excludeFilter}&_fields=slug,modified`)
-    if (newsResponse.ok) {
-      const posts = await newsResponse.json()
-      for (const post of posts) {
-        urls.push({
-          loc: `/news/${post.slug}`,
-          lastmod: post.modified,
-          priority: 0.7,
-          changefreq: 'weekly'
-        })
-      }
+    const posts = await wpFetchAll(`/posts?per_page=100${excludeFilter}&_fields=slug,modified`)
+    for (const post of posts) {
+      urls.push({
+        loc: `/news/${post.slug}`,
+        lastmod: post.modified,
+        priority: 0.7,
+        changefreq: 'weekly'
+      })
     }
   } catch (error) {
     console.error('Error fetching news for sitemap:', error)
@@ -94,20 +110,32 @@ export default defineSitemapEventHandler(async () => {
   
   // Fetch products from WordPress
   try {
-    const productsResponse = await wpFetch('/product?per_page=100&_fields=slug,modified')
-    if (productsResponse.ok) {
-      const products = await productsResponse.json()
-      for (const product of products) {
-        urls.push({
-          loc: `/products/${product.slug}`,
-          lastmod: product.modified,
-          priority: 0.8,
-          changefreq: 'weekly'
-        })
-      }
+    const products = await wpFetchAll('/product?per_page=100&_fields=slug,modified')
+    for (const product of products) {
+      urls.push({
+        loc: `/products/${product.slug}`,
+        lastmod: product.modified,
+        priority: 0.8,
+        changefreq: 'weekly'
+      })
     }
   } catch (error) {
     console.error('Error fetching products for sitemap:', error)
+  }
+
+  // Vues catégorie produits (/products?cat=ID) : URL finales, avec canonical auto-référent
+  try {
+    const categories = await wpFetchAll('/product_cat?per_page=100&_fields=id,slug,count')
+    for (const category of categories) {
+      if (!category.count || category.slug === 'uncategorized') continue
+      urls.push({
+        loc: `/products?cat=${category.id}`,
+        priority: 0.7,
+        changefreq: 'weekly'
+      })
+    }
+  } catch (error) {
+    console.error('Error fetching product categories for sitemap:', error)
   }
   
   return urls

@@ -209,7 +209,7 @@ onMounted(() => {
 })
 
 useHead({
-  title: 'Company Profile - Logic Design Solutions',
+  title: 'Company Profile',
   meta: [
     { name: 'description', content: 'Logic Design Solutions - FPGA Design Services, NVMe IP, SATA IP, ARINC 429 IP' }
   ]

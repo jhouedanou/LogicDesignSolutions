@@ -96,7 +96,7 @@
 import { useHead } from '#imports'
 
 useHead({
-  title: 'Contact Us - Logic Design Solutions',
+  title: 'Contact Us',
   meta: [
     { name: 'description', content: 'Contact Logic Design Solutions - Get in touch with our FPGA experts' }
   ]
